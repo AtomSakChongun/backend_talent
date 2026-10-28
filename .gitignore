@@ -1,0 +1,7 @@
+.env
+.DS_Store
+/talent
+/migrate
+*.exe
+*.test
+*.out

@@ -1,0 +1,330 @@
+basePath: /
+definitions:
+  CreateProjectRequest:
+    properties:
+      description:
+        example: Internal talent management system
+        type: string
+      end_date:
+        example: "2027-03-31T00:00:00Z"
+        type: string
+      name:
+        example: Talent Platform
+        type: string
+      start_date:
+        example: "2026-11-01T00:00:00Z"
+        type: string
+      status:
+        enum:
+        - planning
+        - in_progress
+        - done
+        example: planning
+        type: string
+    required:
+    - name
+    type: object
+  CreateUserRequest:
+    properties:
+      development_goal:
+        example: Learn system design
+        type: string
+      email:
+        example: ploy@talent.dev
+        type: string
+      first_name:
+        example: Ploy
+        type: string
+      job_title:
+        example: Backend Developer
+        type: string
+      last_name:
+        example: Srisuk
+        type: string
+      level_id:
+        example: 2
+        type: integer
+      password:
+        example: s3cretpass
+        minLength: 8
+        type: string
+      role_id:
+        example: 1
+        type: integer
+      team_id:
+        example: 1
+        type: integer
+      year_exp:
+        example: 3
+        type: integer
+    required:
+    - email
+    - first_name
+    - password
+    type: object
+  ErrorResponse:
+    properties:
+      error:
+        example: email already exists
+        type: string
+    type: object
+  PageMeta:
+    properties:
+      limit:
+        example: 20
+        type: integer
+      page:
+        example: 1
+        type: integer
+      total:
+        example: 42
+        type: integer
+      total_pages:
+        example: 3
+        type: integer
+    type: object
+  ProjectResponse:
+    properties:
+      created_at:
+        type: string
+      description:
+        example: Internal talent management system
+        type: string
+      end_date:
+        example: "2027-03-31T00:00:00Z"
+        type: string
+      id:
+        example: 7
+        type: integer
+      name:
+        example: Talent Platform
+        type: string
+      start_date:
+        example: "2026-11-01T00:00:00Z"
+        type: string
+      status:
+        enum:
+        - planning
+        - in_progress
+        - done
+        example: planning
+        type: string
+      updated_at:
+        type: string
+    type: object
+  UserListResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/UserResponse'
+        type: array
+      meta:
+        $ref: '#/definitions/PageMeta'
+    type: object
+  UserResponse:
+    properties:
+      created_at:
+        type: string
+      development_goal:
+        example: Learn system design
+        type: string
+      email:
+        example: ploy@talent.dev
+        type: string
+      first_name:
+        example: Ploy
+        type: string
+      id:
+        example: 1
+        type: integer
+      is_active:
+        example: true
+        type: boolean
+      job_title:
+        example: Backend Developer
+        type: string
+      last_name:
+        example: Srisuk
+        type: string
+      level_id:
+        example: 2
+        type: integer
+      role:
+        example: Employee
+        type: string
+      team_id:
+        example: 1
+        type: integer
+      updated_at:
+        type: string
+      year_exp:
+        example: 3
+        type: integer
+    type: object
+host: localhost:3000
+info:
+  contact: {}
+  description: Talent management API built with hexagonal architecture.
+  title: Talent API
+  version: "1.0"
+paths:
+  /projects:
+    post:
+      consumes:
+      - application/json
+      description: Creates a project. Status defaults to "planning" when omitted.
+      parameters:
+      - description: Project to create
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/CreateProjectRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/ProjectResponse'
+        "400":
+          description: Invalid body or validation failed
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Create a project
+      tags:
+      - projects
+  /projects/{id}:
+    get:
+      parameters:
+      - description: Project id
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ProjectResponse'
+        "400":
+          description: Invalid project id
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Project not found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Get a project by id
+      tags:
+      - projects
+  /users:
+    get:
+      description: Returns users ordered by id, one page at a time.
+      parameters:
+      - default: 1
+        description: Page number (starts at 1)
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 20
+        description: Items per page (max 100)
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/UserListResponse'
+        "400":
+          description: page or limit is not a number
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: List users
+      tags:
+      - users
+    post:
+      consumes:
+      - application/json
+      description: Creates a user and hashes the password. The response never includes
+        the password.
+      parameters:
+      - description: User to create
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/CreateUserRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/UserResponse'
+        "400":
+          description: Invalid body or validation failed
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: Email already exists
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Create a user
+      tags:
+      - users
+  /users/{id}:
+    get:
+      parameters:
+      - description: User id
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/UserResponse'
+        "400":
+          description: Invalid user id
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Get a user by id
+      tags:
+      - users
+swagger: "2.0"
