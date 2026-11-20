@@ -45,7 +45,7 @@ func main() {
 	userHandler := adapters.NewHttpUserHandler(userService)
 
 	app := fiber.New()
-	app.Post("/users", userHandler.CreateUser)
+	userHandler.RegisterRoutes(app)
 
 	port := os.Getenv("APP_PORT")
 	log.Fatal(app.Listen(":" + port))

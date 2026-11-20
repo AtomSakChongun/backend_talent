@@ -38,3 +38,16 @@ func hashPassword(password string) (string, error) {
 	}
 	return string(hashedPassword), nil
 }
+
+func (r *GormUserRepository) FindById(id uint) (*core.UserResponse, error) {
+	var user core.UserResponse
+	err := r.db.Table("users").
+		Select("users.id, users.email, users.first_name, users.last_name, master_role.role_name, users.description, users.created_at, users.updated_at").
+		Joins("LEFT JOIN master_role ON master_role.id = users.role_id").
+		Where("users.id = ?", id).
+		Take(&user).Error
+	if err != nil {
+		return nil, err
+	}
+	return &user, nil
+}

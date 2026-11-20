@@ -1,6 +1,8 @@
 package adapters
 
 import (
+	"strconv"
+
 	"github.com/gofiber/fiber/v3"
 	"go_talen/user/core"
 )
@@ -32,4 +34,22 @@ func (h *HttpUserHandler) CreateUser(c fiber.Ctx) error {
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
 		"message": "User created successfully",
 	})
+}
+
+func (h *HttpUserHandler) GetUserById(c fiber.Ctx) error {
+	id, err := strconv.ParseUint(c.Params("id"), 10, 64)
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Invalid user ID",
+		})
+	}
+
+	user, err := h.service.GetUserById(uint(id))
+	if err != nil {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"error": "User not found",
+		})
+	}
+
+	return c.JSON(user)
 }
