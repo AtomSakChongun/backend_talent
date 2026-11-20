@@ -47,5 +47,6 @@ func main() {
 	app := fiber.New()
 	app.Post("/users", userHandler.CreateUser)
 
-	log.Fatal(app.Listen(":8080"))
+	port := os.Getenv("APP_PORT")
+	log.Fatal(app.Listen(":" + port))
 }
