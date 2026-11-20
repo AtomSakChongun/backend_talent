@@ -1,45 +1,51 @@
 package main
 
 import (
+	"fmt"
 	"log"
+	"os"
 
-	"talent/database"
-	_ "talent/docs"
-	httpadapter "talent/internal/adapter/inbound/http"
-	"talent/internal/adapter/outbound/postgres"
-	"talent/internal/core/service"
-
-	"github.com/gofiber/contrib/v3/swaggo"
 	"github.com/gofiber/fiber/v3"
+	"github.com/joho/godotenv"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
+
+	"go_talen/user/adapters"
+	"go_talen/user/core"
 )
 
-// @title			Talent API
-// @version		1.0
-// @description	Talent management API built with hexagonal architecture.
-// @host			localhost:3000
-// @BasePath		/
 func main() {
-	db, err := database.Connect()
-	if err != nil {
-		log.Fatalf("failed to connect database: %v", err)
+	// โหลดค่าจากไฟล์ .env (ถ้ามี) — env ที่ตั้งไว้ในระบบจะมีลำดับความสำคัญสูงกว่า
+	if err := godotenv.Load(); err != nil {
+		log.Println("no .env file found, using system environment")
 	}
 
-	// outbound adapters
-	userRepository := postgres.NewUserRepository(db)
-	projectRepository := postgres.NewProjectRepository(db)
+	dsn := fmt.Sprintf(
+		"host=%s user=%s password=%s dbname=%s port=%s sslmode=disable",
+		os.Getenv("DB_HOST"),
+		os.Getenv("DB_USER"),
+		os.Getenv("DB_PASSWORD"),
+		os.Getenv("DB_NAME"),
+		os.Getenv("DB_PORT"),
+	)
 
-	// core services
-	userService := service.NewUserService(userRepository)
-	projectService := service.NewProjectService(projectRepository)
+	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
+	if err != nil {
+		log.Fatal("Failed to connect to the database: ", err)
+	}
 
-	// inbound adapters
-	userHandler := httpadapter.NewUserHandler(userService)
-	projectHandler := httpadapter.NewProjectHandler(projectService)
+	// สร้าง/อัปเดตตาราง users ให้ตรงกับ struct core.User
+	if err := db.AutoMigrate(&core.User{}); err != nil {
+		log.Fatal("Failed to migrate database: ", err)
+	}
+
+	// wiring: repository -> service -> handler
+	userRepo := adapters.NewGormUserRepository(db)
+	userService := core.NewUserService(userRepo)
+	userHandler := adapters.NewHttpUserHandler(userService)
 
 	app := fiber.New()
-	userHandler.RegisterRoutes(app)
-	projectHandler.RegisterRoutes(app)
-	app.Get("/swagger/*", swaggo.HandlerDefault)
+	app.Post("/users", userHandler.CreateUser)
 
-	log.Fatal(app.Listen(":3000"))
+	log.Fatal(app.Listen(":8080"))
 }
