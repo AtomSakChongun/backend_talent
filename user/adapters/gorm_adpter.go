@@ -54,6 +54,7 @@ type userWithLeaderRow struct {
 	LastName        string
 	RoleName        string
 	Description     string
+	Experience      int
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	LeaderID        *uint
@@ -66,14 +67,15 @@ type userWithLeaderRow struct {
 func (r *GormUserRepository) FindById(id uint) (*core.UserResponse, error) {
 	var row userWithLeaderRow
 	err := r.db.Table("users").
-		Select(`users.id, users.email, users.first_name, users.last_name, master_role.role_name,
-			users.description, users.created_at, users.updated_at,
+		Select(`users.id, users.email, users.first_name, users.last_name, master_role.name AS role_name,
+			users.description, users.created_at, users.updated_at,users.experience,
 			leader.id AS leader_id, leader.email AS leader_email,
 			leader.first_name AS leader_first_name, leader.last_name AS leader_last_name,
-			leader_role.role_name AS leader_role_name`).
+			leader_role.name AS leader_role_name, leader_level.name AS leader_level_name`).
 		Joins("LEFT JOIN master_role ON master_role.id = users.role_id").
 		Joins("LEFT JOIN users AS leader ON leader.id = users.team_leader_id").
 		Joins("LEFT JOIN master_role AS leader_role ON leader_role.id = leader.role_id").
+		Joins("LEFT JOIN master_level AS leader_level ON leader_level.id = leader.level_id").
 		Where("users.id = ?", id).
 		Take(&row).Error
 	if err != nil {
@@ -87,6 +89,7 @@ func (r *GormUserRepository) FindById(id uint) (*core.UserResponse, error) {
 		LastName:    row.LastName,
 		RoleName:    row.RoleName,
 		Description: row.Description,
+		Experience:  row.Experience,
 		CreatedAt:   row.CreatedAt,
 		UpdatedAt:   row.UpdatedAt,
 	}

@@ -15,6 +15,7 @@ type User struct {
 	RoleID       uint      `json:"role_id" gorm:"not null"`
 	Description  string    `json:"description"`
 	TeamLeaderID *uint     `json:"team_leader_id"`
+	Experience   int       `json:"experience"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
 }
@@ -27,6 +28,7 @@ type UserResponse struct {
 	RoleName    string      `json:"role"`
 	Description string      `json:"description"`
 	TeamLeader  *TeamLeader `json:"team_leader,omitempty"`
+	Experience   int        `json:"experience"`
 	CreatedAt   time.Time   `json:"created_at"`
 	UpdatedAt   time.Time   `json:"updated_at"`
 }
