@@ -38,6 +38,37 @@ func (r *GormUserRepository) Save(user core.User) error {
 	return nil
 }
 
+// Update แก้ไขข้อมูล user ตาม id — password ว่าง = ไม่เปลี่ยนรหัสผ่าน
+func (r *GormUserRepository) Update(id uint, user core.User) error {
+	updates := map[string]any{
+		"email":           user.Email,
+		"first_name":      user.FirstName,
+		"last_name":       user.LastName,
+		"role_id":         user.RoleID,
+		"description":     user.Description,
+		"team_leader_id":  user.TeamLeaderID,
+		"level_id":        user.LevelID,
+		"job_position_id": user.JobPositionID,
+		"experience":      user.Experience,
+	}
+	if user.Password != "" {
+		hashed, err := hashPassword(user.Password)
+		if err != nil {
+			return err
+		}
+		updates["password"] = hashed
+	}
+
+	res := r.db.Model(&core.User{}).Where("id = ?", id).Updates(updates)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return core.ErrUserNotFound
+	}
+	return nil
+}
+
 func hashPassword(password string) (string, error) {
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
@@ -53,6 +84,8 @@ type userWithLeaderRow struct {
 	FirstName       string
 	LastName        string
 	RoleName        string
+	LevelName       string
+	JobPosition     string
 	Description     string
 	Experience      int
 	CreatedAt       time.Time
@@ -68,11 +101,14 @@ func (r *GormUserRepository) FindById(id uint) (*core.UserResponse, error) {
 	var row userWithLeaderRow
 	err := r.db.Table("users").
 		Select(`users.id, users.email, users.first_name, users.last_name, master_role.name AS role_name,
+			master_level.name AS level_name, job_position.name AS job_position,
 			users.description, users.created_at, users.updated_at,users.experience,
 			leader.id AS leader_id, leader.email AS leader_email,
 			leader.first_name AS leader_first_name, leader.last_name AS leader_last_name,
 			leader_role.name AS leader_role_name, leader_level.name AS leader_level_name`).
 		Joins("LEFT JOIN master_role ON master_role.id = users.role_id").
+		Joins("LEFT JOIN master_level ON master_level.id = users.level_id").
+		Joins("LEFT JOIN job_position ON job_position.id = users.job_position_id").
 		Joins("LEFT JOIN users AS leader ON leader.id = users.team_leader_id").
 		Joins("LEFT JOIN master_role AS leader_role ON leader_role.id = leader.role_id").
 		Joins("LEFT JOIN master_level AS leader_level ON leader_level.id = leader.level_id").
@@ -88,6 +124,8 @@ func (r *GormUserRepository) FindById(id uint) (*core.UserResponse, error) {
 		FirstName:   row.FirstName,
 		LastName:    row.LastName,
 		RoleName:    row.RoleName,
+		LevelName:   row.LevelName,
+		JobPosition: row.JobPosition,
 		Description: row.Description,
 		Experience:  row.Experience,
 		CreatedAt:   row.CreatedAt,
@@ -122,11 +160,11 @@ func (r *GormUserRepository) FindByEmail(email string) (*core.User, error) {
 func (r *GormUserRepository) GetDropdownTeamLeaders() ([]core.Dropdown, error) {
 	leaders := []core.Dropdown{}
 	err := r.db.Table("users").
-        Select("users.id, CONCAT_WS(' ', users.first_name, users.last_name) AS name").
-        Joins("JOIN master_role ON master_role.id = users.role_id").
-        Where("master_role.id = ?", 2).
-        Order("users.first_name, users.last_name").
-        Scan(&leaders).Error
+		Select("users.id, CONCAT_WS(' ', users.first_name, users.last_name) AS name").
+		Joins("JOIN master_role ON master_role.id = users.role_id").
+		Where("master_role.id = ?", 2).
+		Order("users.first_name, users.last_name").
+		Scan(&leaders).Error
 	if err != nil {
 		return nil, err
 	}
@@ -155,4 +193,66 @@ func (r *GormUserRepository) GetDropdownLevels() ([]core.Dropdown, error) {
 		return nil, err
 	}
 	return levels, nil
+}
+
+func (r *GormUserRepository) GetDropdownJobPositions() ([]core.Dropdown, error) {
+	positions := []core.Dropdown{}
+	err := r.db.Table("job_position").
+		Select("id, name").
+		Where("is_active = ?", true).
+		Order("id").
+		Scan(&positions).Error
+	if err != nil {
+		return nil, err
+	}
+	return positions, nil
+}
+
+func (r *GormUserRepository) GetAllUsers() ([]core.UserResponse, error) {
+	var rows []userWithLeaderRow
+	err := r.db.Table("users").
+		Select(`users.id, users.email, users.first_name, users.last_name, master_role.name AS role_name,
+			master_level.name AS level_name, job_position.name AS job_position,
+			users.description, users.created_at, users.updated_at,users.experience,
+			leader.id AS leader_id, leader.email AS leader_email,
+			leader.first_name AS leader_first_name, leader.last_name AS leader_last_name,
+			leader_role.name AS leader_role_name, leader_level.name AS leader_level_name`).
+		Joins("LEFT JOIN master_role ON master_role.id = users.role_id").
+		Joins("LEFT JOIN master_level ON master_level.id = users.level_id").
+		Joins("LEFT JOIN job_position ON job_position.id = users.job_position_id").
+		Joins("LEFT JOIN users AS leader ON leader.id = users.team_leader_id").
+		Joins("LEFT JOIN master_role AS leader_role ON leader_role.id = leader.role_id").
+		Joins("LEFT JOIN master_level AS leader_level ON leader_level.id = leader.level_id").
+		Order("users.first_name, users.last_name").
+		Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+
+	users := make([]core.UserResponse, len(rows))
+	for i, row := range rows {
+		users[i] = core.UserResponse{
+			ID:          row.ID,
+			Email:       row.Email,
+			FirstName:   row.FirstName,
+			LastName:    row.LastName,
+			RoleName:    row.RoleName,
+			LevelName:   row.LevelName,
+			JobPosition: row.JobPosition,
+			Description: row.Description,
+			Experience:  row.Experience,
+			CreatedAt:   row.CreatedAt,
+			UpdatedAt:   row.UpdatedAt,
+		}
+		if row.LeaderID != nil {
+			users[i].TeamLeader = &core.TeamLeader{
+				Email:     deref(row.LeaderEmail),
+				FirstName: deref(row.LeaderFirstName),
+				LastName:  deref(row.LeaderLastName),
+				RoleName:  deref(row.LeaderRoleName),
+			}
+		}
+	}
+
+	return users, nil
 }

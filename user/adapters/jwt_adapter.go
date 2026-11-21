@@ -9,7 +9,7 @@ import (
 	"go_talen/user/core"
 )
 
-// JwtTokenService ออก JWT 
+// JwtTokenService ออก JWT
 type JwtTokenService struct {
 	secret []byte
 	ttl    time.Duration
@@ -25,7 +25,7 @@ func NewJwtTokenService(secret string, ttl time.Duration) core.TokenService {
 func (s *JwtTokenService) Generate(user core.User) (string, int64, error) {
 	now := time.Now()
 	claims := jwt.MapClaims{
-		"user_id":     strconv.Itoa(int(user.ID)),
+		"user_id": strconv.Itoa(int(user.ID)),
 		"email":   user.Email,
 		"role_id": user.RoleID,
 		"iat":     now.Unix(),

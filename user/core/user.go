@@ -7,17 +7,19 @@ import (
 )
 
 type User struct {
-	ID           uint      `json:"id" gorm:"primaryKey"`
-	Email        string    `json:"email" gorm:"unique"`
-	Password     string    `json:"password"`
-	FirstName    string    `json:"first_name"`
-	LastName     string    `json:"last_name"`
-	RoleID       uint      `json:"role_id" gorm:"not null"`
-	Description  string    `json:"description"`
-	TeamLeaderID *uint     `json:"team_leader_id"`
-	Experience   int       `json:"experience"`
-	CreatedAt    time.Time `json:"created_at"`
-	UpdatedAt    time.Time `json:"updated_at"`
+	ID            uint      `json:"id" gorm:"primaryKey"`
+	Email         string    `json:"email" gorm:"unique"`
+	Password      string    `json:"password"`
+	FirstName     string    `json:"first_name"`
+	LastName      string    `json:"last_name"`
+	RoleID        uint      `json:"role_id" gorm:"not null"`
+	Description   string    `json:"description"`
+	TeamLeaderID  *uint     `json:"team_leader_id"`
+	LevelID       *uint     `json:"level_id"`
+	JobPositionID *uint     `json:"job_position_id"`
+	Experience    *int      `json:"experience"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
 }
 
 type UserResponse struct {
@@ -27,8 +29,10 @@ type UserResponse struct {
 	LastName    string      `json:"last_name"`
 	RoleName    string      `json:"role"`
 	Description string      `json:"description"`
+	LevelName   string      `json:"level"`
+	JobPosition string      `json:"job_position"`
 	TeamLeader  *TeamLeader `json:"team_leader,omitempty"`
-	Experience   int        `json:"experience"`
+	Experience  int         `json:"experience"`
 	CreatedAt   time.Time   `json:"created_at"`
 	UpdatedAt   time.Time   `json:"updated_at"`
 }
@@ -45,6 +49,70 @@ var ErrInvalidCredentials = errors.New("invalid email or password")
 const AllowedEmailDomain = "sirisoft.co.th"
 
 var ErrInvalidEmailDomain = errors.New("email must be @" + AllowedEmailDomain)
+
+// ValidationError เก็บข้อผิดพลาดราย field (key = ชื่อ field ใน JSON)
+type ValidationError struct {
+	Fields map[string]string
+}
+
+func (e *ValidationError) Error() string {
+	return "validation failed"
+}
+
+var ErrUserNotFound = errors.New("user not found")
+
+// ValidateCreateUser ตรวจว่าทุก field ถูกกรอก ยกเว้น description
+func ValidateCreateUser(user User) error {
+	return validateUser(user, true, 0)
+}
+
+// ValidateUpdateUser เหมือน create แต่ password ไม่บังคับ (ไม่ส่งมา = ใช้รหัสเดิม)
+func ValidateUpdateUser(id uint, user User) error {
+	return validateUser(user, false, id)
+}
+
+func validateUser(user User, requirePassword bool, selfID uint) error {
+	fields := map[string]string{}
+
+	if user.Email == "" {
+		fields["email"] = "email is required"
+	} else if err := ValidateEmailDomain(user.Email); err != nil {
+		fields["email"] = err.Error()
+	}
+	if requirePassword && user.Password == "" {
+		fields["password"] = "password is required"
+	}
+	if strings.TrimSpace(user.FirstName) == "" {
+		fields["first_name"] = "first_name is required"
+	}
+	if strings.TrimSpace(user.LastName) == "" {
+		fields["last_name"] = "last_name is required"
+	}
+	if user.RoleID == 0 {
+		fields["role_id"] = "role_id is required"
+	}
+	if user.TeamLeaderID == nil || *user.TeamLeaderID == 0 {
+		fields["team_leader_id"] = "team_leader_id is required"
+	} else if selfID != 0 && *user.TeamLeaderID == selfID {
+		fields["team_leader_id"] = "user cannot be their own team leader"
+	}
+	if user.LevelID == nil || *user.LevelID == 0 {
+		fields["level_id"] = "level_id is required"
+	}
+	if user.JobPositionID == nil || *user.JobPositionID == 0 {
+		fields["job_position_id"] = "job_position_id is required"
+	}
+	if user.Experience == nil {
+		fields["experience"] = "experience is required"
+	} else if *user.Experience < 0 {
+		fields["experience"] = "experience must be 0 or greater"
+	}
+
+	if len(fields) > 0 {
+		return &ValidationError{Fields: fields}
+	}
+	return nil
+}
 
 func NormalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
