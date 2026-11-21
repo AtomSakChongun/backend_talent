@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"time"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/joho/godotenv"
@@ -39,9 +40,24 @@ func main() {
 		log.Fatal("Failed to migrate database: ", err)
 	}
 
+	jwtSecret := os.Getenv("JWT_SECRET")
+	if jwtSecret == "" {
+		log.Fatal("JWT_SECRET is required")
+	}
+	jwtTTL := 24 * time.Hour
+	if v := os.Getenv("JWT_TTL"); v != "" {
+		d, err := time.ParseDuration(v)
+		if err != nil {
+			log.Fatal("Invalid JWT_TTL: ", err)
+		}
+		jwtTTL = d
+	}
+
 	// wiring: repository -> service -> handler
 	userRepo := adapters.NewGormUserRepository(db)
-	userService := core.NewUserService(userRepo)
+	hasher := adapters.NewBcryptHasher()
+	tokenService := adapters.NewJwtTokenService(jwtSecret, jwtTTL)
+	userService := core.NewUserService(userRepo, hasher, tokenService)
 	userHandler := adapters.NewHttpUserHandler(userService)
 
 	app := fiber.New()

@@ -20,6 +20,13 @@ func NewGormUserRepository(db *gorm.DB) core.UserRepository {
 
 // CreateUSer saves a new user to the database using GORM
 func (r *GormUserRepository) Save(user core.User) error {
+
+	if user.Email == "" || user.Password == "" {
+		return core.ErrInvalidCredentials
+	}
+
+	
+
 	hashedPassword, err := hashPassword(user.Password)
 	if err != nil {
 		return err
@@ -47,6 +54,14 @@ func (r *GormUserRepository) FindById(id uint) (*core.UserResponse, error) {
 		Where("users.id = ?", id).
 		Take(&user).Error
 	if err != nil {
+		return nil, err
+	}
+	return &user, nil
+}
+
+func (r *GormUserRepository) FindByEmail(email string) (*core.User, error) {
+	var user core.User
+	if err := r.db.Where("email = ?", email).Take(&user).Error; err != nil {
 		return nil, err
 	}
 	return &user, nil

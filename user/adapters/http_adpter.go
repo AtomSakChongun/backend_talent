@@ -1,6 +1,7 @@
 package adapters
 
 import (
+	"errors"
 	"strconv"
 
 	"github.com/gofiber/fiber/v3"
@@ -26,6 +27,11 @@ func (h *HttpUserHandler) CreateUser(c fiber.Ctx) error {
 	}
 
 	if err := h.service.CreateUser(user); err != nil {
+		if errors.Is(err, core.ErrInvalidEmailDomain) {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+				"error": err.Error(),
+			})
+		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "Failed to create user",
 		})
@@ -52,4 +58,27 @@ func (h *HttpUserHandler) GetUserById(c fiber.Ctx) error {
 	}
 
 	return c.JSON(user)
+}
+
+func (h *HttpUserHandler) Login(c fiber.Ctx) error {
+	var req core.LoginRequest
+	if err := c.Bind().Body(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Invalid request body",
+		})
+	}
+
+	res, err := h.service.Login(req)
+	if err != nil {
+		if errors.Is(err, core.ErrInvalidCredentials) {
+			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+				"error": "Invalid email or password",
+			})
+		}
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Failed to login",
+		})
+	}
+
+	return c.JSON(res)
 }
