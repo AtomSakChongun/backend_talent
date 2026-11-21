@@ -157,57 +157,6 @@ func (r *GormUserRepository) FindByEmail(email string) (*core.User, error) {
 	return &user, nil
 }
 
-func (r *GormUserRepository) GetDropdownTeamLeaders() ([]core.Dropdown, error) {
-	leaders := []core.Dropdown{}
-	err := r.db.Table("users").
-		Select("users.id, CONCAT_WS(' ', users.first_name, users.last_name) AS name").
-		Joins("JOIN master_role ON master_role.id = users.role_id").
-		Where("master_role.id = ?", 2).
-		Order("users.first_name, users.last_name").
-		Scan(&leaders).Error
-	if err != nil {
-		return nil, err
-	}
-	return leaders, nil
-}
-
-func (r *GormUserRepository) GetDropdownRoles() ([]core.Dropdown, error) {
-	roles := []core.Dropdown{}
-	err := r.db.Table("master_role").
-		Select("id, name").
-		Order("id").
-		Scan(&roles).Error
-	if err != nil {
-		return nil, err
-	}
-	return roles, nil
-}
-
-func (r *GormUserRepository) GetDropdownLevels() ([]core.Dropdown, error) {
-	levels := []core.Dropdown{}
-	err := r.db.Table("master_level").
-		Select("id, name").
-		Order("id").
-		Scan(&levels).Error
-	if err != nil {
-		return nil, err
-	}
-	return levels, nil
-}
-
-func (r *GormUserRepository) GetDropdownJobPositions() ([]core.Dropdown, error) {
-	positions := []core.Dropdown{}
-	err := r.db.Table("job_position").
-		Select("id, name").
-		Where("is_active = ?", true).
-		Order("id").
-		Scan(&positions).Error
-	if err != nil {
-		return nil, err
-	}
-	return positions, nil
-}
-
 func (r *GormUserRepository) GetAllUsers() ([]core.UserResponse, error) {
 	var rows []userWithLeaderRow
 	err := r.db.Table("users").

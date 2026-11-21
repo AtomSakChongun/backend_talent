@@ -13,6 +13,8 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
+	dropdownAdapters "go_talen/dropdown/adapters"
+	dropdownCore "go_talen/dropdown/core"
 	"go_talen/user/adapters"
 	"go_talen/user/core"
 )
@@ -76,6 +78,11 @@ func main() {
 	}))
 
 	userHandler.RegisterRoutes(app)
+
+	dropdownRepo := dropdownAdapters.NewGormDropdownRepository(db)
+	dropdownService := dropdownCore.NewDropdownService(dropdownRepo)
+	dropdownHandler := dropdownAdapters.NewHttpDropdownHandler(dropdownService)
+	dropdownHandler.RegisterRoutes(app)
 
 	port := os.Getenv("APP_PORT")
 	log.Fatal(app.Listen(":" + port))

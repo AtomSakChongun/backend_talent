@@ -144,8 +144,3 @@ type TokenService interface {
 type PasswordHasher interface {
 	Compare(hashed, plain string) bool
 }
-
-type Dropdown struct {
-	ID   uint   `json:"id"`
-	Name string `json:"name"`
-}

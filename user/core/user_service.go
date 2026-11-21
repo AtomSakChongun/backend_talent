@@ -7,10 +7,6 @@ type UserService interface {
 	UpdateUser(id uint, user User) error
 	GetUserById(id uint) (*UserResponse, error)
 	Login(req LoginRequest) (*LoginResponse, error)
-	GetDropdownTeamLeaders() ([]Dropdown, error)
-	GetDropdownRoles() ([]Dropdown, error)
-	GetDropdownLevels() ([]Dropdown, error)
-	GetDropdownJobPositions() ([]Dropdown, error)
 	GetAllUsers() ([]UserResponse, error)
 }
 
@@ -85,22 +81,6 @@ func (s *userServiceImpl) Login(req LoginRequest) (*LoginResponse, error) {
 		TokenType:   "Bearer",
 		ExpiresIn:   expiresIn,
 	}, nil
-}
-
-func (s *userServiceImpl) GetDropdownTeamLeaders() ([]Dropdown, error) {
-	return s.repo.GetDropdownTeamLeaders()
-}
-
-func (s *userServiceImpl) GetDropdownRoles() ([]Dropdown, error) {
-	return s.repo.GetDropdownRoles()
-}
-
-func (s *userServiceImpl) GetDropdownLevels() ([]Dropdown, error) {
-	return s.repo.GetDropdownLevels()
-}
-
-func (s *userServiceImpl) GetDropdownJobPositions() ([]Dropdown, error) {
-	return s.repo.GetDropdownJobPositions()
 }
 
 func (s *userServiceImpl) GetAllUsers() ([]UserResponse, error) {
