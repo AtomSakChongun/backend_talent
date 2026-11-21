@@ -1,6 +1,8 @@
 package adapters
 
 import (
+	"time"
+
 	"go_talen/user/core"
 
 	"golang.org/x/crypto/bcrypt"
@@ -25,8 +27,6 @@ func (r *GormUserRepository) Save(user core.User) error {
 		return core.ErrInvalidCredentials
 	}
 
-	
-
 	hashedPassword, err := hashPassword(user.Password)
 	if err != nil {
 		return err
@@ -46,17 +46,66 @@ func hashPassword(password string) (string, error) {
 	return string(hashedPassword), nil
 }
 
+// userWithLeaderRow ใช้รับผล query แบบแบน (user + leader) ก่อนแปลงเป็น core.UserResponse
+type userWithLeaderRow struct {
+	ID              uint
+	Email           string
+	FirstName       string
+	LastName        string
+	RoleName        string
+	Description     string
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	LeaderID        *uint
+	LeaderEmail     *string
+	LeaderFirstName *string
+	LeaderLastName  *string
+	LeaderRoleName  *string
+}
+
 func (r *GormUserRepository) FindById(id uint) (*core.UserResponse, error) {
-	var user core.UserResponse
+	var row userWithLeaderRow
 	err := r.db.Table("users").
-		Select("users.id, users.email, users.first_name, users.last_name, master_role.role_name, users.description, users.created_at, users.updated_at").
+		Select(`users.id, users.email, users.first_name, users.last_name, master_role.role_name,
+			users.description, users.created_at, users.updated_at,
+			leader.id AS leader_id, leader.email AS leader_email,
+			leader.first_name AS leader_first_name, leader.last_name AS leader_last_name,
+			leader_role.role_name AS leader_role_name`).
 		Joins("LEFT JOIN master_role ON master_role.id = users.role_id").
+		Joins("LEFT JOIN users AS leader ON leader.id = users.team_leader_id").
+		Joins("LEFT JOIN master_role AS leader_role ON leader_role.id = leader.role_id").
 		Where("users.id = ?", id).
-		Take(&user).Error
+		Take(&row).Error
 	if err != nil {
 		return nil, err
 	}
-	return &user, nil
+
+	user := &core.UserResponse{
+		ID:          row.ID,
+		Email:       row.Email,
+		FirstName:   row.FirstName,
+		LastName:    row.LastName,
+		RoleName:    row.RoleName,
+		Description: row.Description,
+		CreatedAt:   row.CreatedAt,
+		UpdatedAt:   row.UpdatedAt,
+	}
+	if row.LeaderID != nil {
+		user.TeamLeader = &core.TeamLeader{
+			Email:     deref(row.LeaderEmail),
+			FirstName: deref(row.LeaderFirstName),
+			LastName:  deref(row.LeaderLastName),
+			RoleName:  deref(row.LeaderRoleName),
+		}
+	}
+	return user, nil
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 func (r *GormUserRepository) FindByEmail(email string) (*core.User, error) {
@@ -65,4 +114,42 @@ func (r *GormUserRepository) FindByEmail(email string) (*core.User, error) {
 		return nil, err
 	}
 	return &user, nil
+}
+
+func (r *GormUserRepository) GetDropdownTeamLeaders() ([]core.Dropdown, error) {
+	leaders := []core.Dropdown{}
+	err := r.db.Table("users").
+        Select("users.id, CONCAT_WS(' ', users.first_name, users.last_name) AS name").
+        Joins("JOIN master_role ON master_role.id = users.role_id").
+        Where("master_role.id = ?", 2).
+        Order("users.first_name, users.last_name").
+        Scan(&leaders).Error
+	if err != nil {
+		return nil, err
+	}
+	return leaders, nil
+}
+
+func (r *GormUserRepository) GetDropdownRoles() ([]core.Dropdown, error) {
+	roles := []core.Dropdown{}
+	err := r.db.Table("master_role").
+		Select("id, name").
+		Order("id").
+		Scan(&roles).Error
+	if err != nil {
+		return nil, err
+	}
+	return roles, nil
+}
+
+func (r *GormUserRepository) GetDropdownLevels() ([]core.Dropdown, error) {
+	levels := []core.Dropdown{}
+	err := r.db.Table("master_level").
+		Select("id, name").
+		Order("id").
+		Scan(&levels).Error
+	if err != nil {
+		return nil, err
+	}
+	return levels, nil
 }

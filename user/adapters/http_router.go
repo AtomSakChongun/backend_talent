@@ -9,4 +9,7 @@ func (h *HttpUserHandler) RegisterRoutes(router fiber.Router) {
 	users.Post("/", h.CreateUser)
 	users.Post("/login", h.Login)
 	users.Get("/:id", h.GetUserById)
+	users.Get("/dropdown/teamleaders", h.GetDropdownTeamLeaders)
+	users.Get("/dropdown/roles", h.GetDropdownRoles)
+	users.Get("/dropdown/levels", h.GetDropdownLevels)
 }

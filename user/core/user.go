@@ -7,26 +7,35 @@ import (
 )
 
 type User struct {
-	ID          uint      `json:"id" gorm:"primaryKey"`
-	Email       string    `json:"email" gorm:"unique"`
-	Password    string    `json:"password"`
-	FirstName   string    `json:"first_name"`
-	LastName    string    `json:"last_name"`
-	RoleID      uint      `json:"role_id" gorm:"not null"`
-	Description string    `json:"description"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	ID           uint      `json:"id" gorm:"primaryKey"`
+	Email        string    `json:"email" gorm:"unique"`
+	Password     string    `json:"password"`
+	FirstName    string    `json:"first_name"`
+	LastName     string    `json:"last_name"`
+	RoleID       uint      `json:"role_id" gorm:"not null"`
+	Description  string    `json:"description"`
+	TeamLeaderID *uint     `json:"team_leader_id"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
 }
 
 type UserResponse struct {
-	ID          uint      `json:"id"`
-	Email       string    `json:"email"`
-	FirstName   string    `json:"first_name"`
-	LastName    string    `json:"last_name"`
-	RoleName    string    `json:"role"`
-	Description string    `json:"description"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	ID          uint        `json:"id"`
+	Email       string      `json:"email"`
+	FirstName   string      `json:"first_name"`
+	LastName    string      `json:"last_name"`
+	RoleName    string      `json:"role"`
+	Description string      `json:"description"`
+	TeamLeader  *TeamLeader `json:"team_leader,omitempty"`
+	CreatedAt   time.Time   `json:"created_at"`
+	UpdatedAt   time.Time   `json:"updated_at"`
+}
+
+type TeamLeader struct {
+	Email     string `json:"email"`
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
+	RoleName  string `json:"role"`
 }
 
 var ErrInvalidCredentials = errors.New("invalid email or password")
@@ -64,4 +73,9 @@ type TokenService interface {
 
 type PasswordHasher interface {
 	Compare(hashed, plain string) bool
+}
+
+type Dropdown struct {
+	ID   uint   `json:"id"`
+	Name string `json:"name"`
 }

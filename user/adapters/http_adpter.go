@@ -82,3 +82,36 @@ func (h *HttpUserHandler) Login(c fiber.Ctx) error {
 
 	return c.JSON(res)
 }
+
+func (h *HttpUserHandler) GetDropdownTeamLeaders(c fiber.Ctx) error {
+	leaders, err := h.service.GetDropdownTeamLeaders()
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Failed to get team leaders",
+		})
+	}
+
+	return c.JSON(leaders)
+}
+
+func (h *HttpUserHandler) GetDropdownRoles(c fiber.Ctx) error {
+	roles, err := h.service.GetDropdownRoles()
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Failed to get roles",
+		})
+	}
+
+	return c.JSON(roles)
+}
+
+func (h *HttpUserHandler) GetDropdownLevels(c fiber.Ctx) error {
+	levels, err := h.service.GetDropdownLevels()
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Failed to get levels",
+		})
+	}
+
+	return c.JSON(levels)
+}

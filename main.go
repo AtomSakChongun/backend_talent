@@ -4,9 +4,11 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/cors"
 	"github.com/joho/godotenv"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -61,6 +63,18 @@ func main() {
 	userHandler := adapters.NewHttpUserHandler(userService)
 
 	app := fiber.New()
+
+	// CORS: อนุญาตให้ frontend (คนละ origin/port) เรียก API ได้
+	// ตั้งค่าผ่าน CORS_ORIGINS คั่นด้วย comma, ค่า default คือ http://localhost:3000
+	corsOrigins := []string{"http://localhost:3000"}
+	if v := os.Getenv("CORS_ORIGINS"); v != "" {
+		corsOrigins = strings.Split(v, ",")
+	}
+	app.Use(cors.New(cors.Config{
+		AllowOrigins: corsOrigins,
+		AllowHeaders: []string{"Origin", "Content-Type", "Accept", "Authorization"},
+	}))
+
 	userHandler.RegisterRoutes(app)
 
 	port := os.Getenv("APP_PORT")
