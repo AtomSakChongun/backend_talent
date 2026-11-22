@@ -84,5 +84,9 @@ func (s *userServiceImpl) Login(req LoginRequest) (*LoginResponse, error) {
 }
 
 func (s *userServiceImpl) GetAllUsers() ([]UserResponse, error) {
-	return s.repo.GetAllUsers()
+	skills, err := s.repo.GetAllUsers()
+	if err != nil {
+		return nil, err
+	}
+	return skills, nil
 }

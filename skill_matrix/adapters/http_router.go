@@ -7,4 +7,5 @@ func (h *HttpSkillHandler) RegisterRoutes(router fiber.Router) {
 	skills := router.Group("/skillmatrix")
 
 	skills.Post("/", h.CreateSkillMatrix)
+	skills.Get("/user/:userId", h.GetSkillsByUserId)
 }

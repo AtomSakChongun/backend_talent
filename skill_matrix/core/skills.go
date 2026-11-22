@@ -16,6 +16,17 @@ type Skill struct {
 	UpdatedAt     time.Time `json:"updated_at"`
 }
 
+type SkillResponse struct {
+	ID              uint      `json:"id"`
+	Name            string    `json:"name"`
+	UserID          uint      `json:"user_id"`
+	CategoryName    string    `json:"category_name"`
+	ProficiencyName *string   `json:"proficiency_name,omitempty"`
+	IsVerified      bool      `json:"is_verified"`
+	CreatedAt       time.Time `json:"created_at"`
+	UpdatedAt       time.Time `json:"updated_at"`
+}
+
 // TableName บอก GORM ว่า struct นี้ใช้ตารางไหน (ถ้าไม่ระบุ GORM จะหาตาราง "skills")
 func (Skill) TableName() string {
 	return "skill matrix"
