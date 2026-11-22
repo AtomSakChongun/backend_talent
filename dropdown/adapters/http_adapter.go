@@ -48,3 +48,8 @@ func (h *HttpDropdownHandler) GetSkillCategories(c fiber.Ctx) error {
 	items, err := h.service.GetSkillCategories()
 	return respond(c, items, err, "Failed to get skill categories")
 }
+
+func (h *HttpDropdownHandler) GetPoficiencies(c fiber.Ctx) error {
+	items, err := h.service.GetPoficiencies()
+	return respond(c, items, err, "Failed to get proficiencies")
+}

@@ -42,7 +42,10 @@ func (r *GormDropdownRepository) GetJobPositions() ([]core.Dropdown, error) {
 	return r.simpleList("job_position", true)
 }
 
-// simpleList ดึง id, name จาก master table เรียงตาม id
+func (r *GormDropdownRepository) GetPoficiencies() ([]core.Dropdown, error) {
+	return r.simpleList("master_proficiency", false)
+}
+
 func (r *GormDropdownRepository) simpleList(table string, activeOnly bool) ([]core.Dropdown, error) {
 	items := []core.Dropdown{}
 	q := r.db.Table(table).Select("id, name")

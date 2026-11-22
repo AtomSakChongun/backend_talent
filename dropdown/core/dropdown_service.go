@@ -6,6 +6,7 @@ type DropdownService interface {
 	GetLevels() ([]Dropdown, error)
 	GetJobPositions() ([]Dropdown, error)
 	GetSkillCategories() ([]Dropdown, error)
+	GetPoficiencies() ([]Dropdown, error)
 }
 
 type dropdownServiceImpl struct {
@@ -34,4 +35,8 @@ func (s *dropdownServiceImpl) GetJobPositions() ([]Dropdown, error) {
 
 func (s *dropdownServiceImpl) GetSkillCategories() ([]Dropdown, error) {
 	return s.repo.GetSkillCategories()
+}
+
+func (s *dropdownServiceImpl) GetPoficiencies() ([]Dropdown, error) {
+	return s.repo.GetPoficiencies()
 }

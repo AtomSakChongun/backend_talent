@@ -11,4 +11,5 @@ func (h *HttpDropdownHandler) RegisterRoutes(router fiber.Router) {
 	dropdowns.Get("/levels", h.GetLevels)
 	dropdowns.Get("/jobpositions", h.GetJobPositions)
 	dropdowns.Get("/skillcategories", h.GetSkillCategories)
+	dropdowns.Get("/proficiencies", h.GetPoficiencies)
 }

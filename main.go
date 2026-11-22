@@ -39,7 +39,6 @@ func main() {
 		log.Fatal("Failed to connect to the database: ", err)
 	}
 
-	// สร้าง/อัปเดตตาราง users ให้ตรงกับ struct core.User
 	if err := db.AutoMigrate(&core.User{}); err != nil {
 		log.Fatal("Failed to migrate database: ", err)
 	}
@@ -57,7 +56,6 @@ func main() {
 		jwtTTL = d
 	}
 
-	// wiring: repository -> service -> handler
 	userRepo := adapters.NewGormUserRepository(db)
 	hasher := adapters.NewBcryptHasher()
 	tokenService := adapters.NewJwtTokenService(jwtSecret, jwtTTL)
@@ -66,8 +64,6 @@ func main() {
 
 	app := fiber.New()
 
-	// CORS: อนุญาตให้ frontend (คนละ origin/port) เรียก API ได้
-	// ตั้งค่าผ่าน CORS_ORIGINS คั่นด้วย comma, ค่า default คือ http://localhost:3000
 	corsOrigins := []string{"http://localhost:3000"}
 	if v := os.Getenv("CORS_ORIGINS"); v != "" {
 		corsOrigins = strings.Split(v, ",")
