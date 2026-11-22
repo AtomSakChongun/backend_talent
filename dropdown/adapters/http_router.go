@@ -2,9 +2,8 @@ package adapters
 
 import "github.com/gofiber/fiber/v3"
 
-// RegisterRoutes ผูก Router ทั้งหมดของ dropdown ไว้ใต้ /dropdowns
-func (h *HttpDropdownHandler) RegisterRoutes(router fiber.Router) {
-	dropdowns := router.Group("/dropdowns")
+func (h *HttpDropdownHandler) RegisterRoutes(router fiber.Router, requireAuth fiber.Handler) {
+	dropdowns := router.Group("/dropdowns", requireAuth)
 
 	dropdowns.Get("/teamleaders", h.GetTeamLeaders)
 	dropdowns.Get("/roles", h.GetRoles)

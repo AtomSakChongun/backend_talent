@@ -13,6 +13,7 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
+	"go_talent/auth"
 	dropdownAdapters "go_talent/dropdown/adapters"
 	dropdownCore "go_talent/dropdown/core"
 	skillAdapters "go_talent/skill_matrix/adapters"
@@ -75,17 +76,20 @@ func main() {
 		AllowHeaders: []string{"Origin", "Content-Type", "Accept", "Authorization"},
 	}))
 
-	userHandler.RegisterRoutes(app)
+	// middleware ตรวจ JWT ใช้ร่วมกันทุก module
+	requireAuth := auth.RequireAuth(jwtSecret)
+
+	userHandler.RegisterRoutes(app, requireAuth)
 
 	dropdownRepo := dropdownAdapters.NewGormDropdownRepository(db)
 	dropdownService := dropdownCore.NewDropdownService(dropdownRepo)
 	dropdownHandler := dropdownAdapters.NewHttpDropdownHandler(dropdownService)
-	dropdownHandler.RegisterRoutes(app)
+	dropdownHandler.RegisterRoutes(app, requireAuth)
 
 	skillRepo := skillAdapters.NewGormSkillRepository(db)
 	skillService := skillCore.NewSkillService(skillRepo)
 	skillHandler := skillAdapters.NewHttpSkillHandler(skillService)
-	skillHandler.RegisterRoutes(app)
+	skillHandler.RegisterRoutes(app, requireAuth)
 
 	port := os.Getenv("APP_PORT")
 	log.Fatal(app.Listen(":" + port))
