@@ -10,7 +10,8 @@ type Skill struct {
 	Name          string    `json:"name"`
 	UserID        uint      `json:"user_id"`
 	CategoryID    uint      `json:"category_id"`
-	ProficiencyID *uint     `json:"proficiency_id"` // ไม่บังคับ — ไม่ส่งมา = NULL
+	ProficiencyID *uint     `json:"proficiency_id"`
+	IsVerified    bool      `json:"is_verified"`
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
 }

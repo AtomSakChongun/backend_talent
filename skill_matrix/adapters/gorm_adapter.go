@@ -16,5 +16,9 @@ func NewGormSkillRepository(db *gorm.DB) core.SkillRepository {
 }
 
 func (r *GormSkillRepository) Save(skill core.Skill) error {
-	return r.db.Create(&skill).Error
+	skill.IsVerified = false
+	if err := r.db.Create(&skill).Error; err != nil {
+		return err
+	}
+	return nil
 }
