@@ -1,4 +1,4 @@
-module go_talen
+module go_talent
 
 go 1.26.0
 

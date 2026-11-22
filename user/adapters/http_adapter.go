@@ -5,7 +5,7 @@ import (
 	"strconv"
 
 	"github.com/gofiber/fiber/v3"
-	"go_talen/user/core"
+	"go_talent/user/core"
 )
 
 type HttpUserHandler struct {

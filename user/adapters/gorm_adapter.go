@@ -3,7 +3,7 @@ package adapters
 import (
 	"time"
 
-	"go_talen/user/core"
+	"go_talent/user/core"
 
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"

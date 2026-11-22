@@ -1,7 +1,7 @@
 package adapters
 
 import (
-	"go_talen/dropdown/core"
+	"go_talent/dropdown/core"
 
 	"gorm.io/gorm"
 )

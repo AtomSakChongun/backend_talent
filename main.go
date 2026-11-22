@@ -13,10 +13,12 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
-	dropdownAdapters "go_talen/dropdown/adapters"
-	dropdownCore "go_talen/dropdown/core"
-	"go_talen/user/adapters"
-	"go_talen/user/core"
+	dropdownAdapters "go_talent/dropdown/adapters"
+	dropdownCore "go_talent/dropdown/core"
+	skillAdapters "go_talent/skill_matrix/adapters"
+	skillCore "go_talent/skill_matrix/core"
+	"go_talent/user/adapters"
+	"go_talent/user/core"
 )
 
 func main() {
@@ -79,6 +81,11 @@ func main() {
 	dropdownService := dropdownCore.NewDropdownService(dropdownRepo)
 	dropdownHandler := dropdownAdapters.NewHttpDropdownHandler(dropdownService)
 	dropdownHandler.RegisterRoutes(app)
+
+	skillRepo := skillAdapters.NewGormSkillRepository(db)
+	skillService := skillCore.NewSkillService(skillRepo)
+	skillHandler := skillAdapters.NewHttpSkillHandler(skillService)
+	skillHandler.RegisterRoutes(app)
 
 	port := os.Getenv("APP_PORT")
 	log.Fatal(app.Listen(":" + port))

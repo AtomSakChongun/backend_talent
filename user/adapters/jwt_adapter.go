@@ -6,7 +6,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"go_talen/user/core"
+	"go_talent/user/core"
 )
 
 // JwtTokenService ออก JWT
