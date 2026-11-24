@@ -18,6 +18,8 @@ import (
 	dropdownCore "go_talent/dropdown/core"
 	skillAdapters "go_talent/skill_matrix/adapters"
 	skillCore "go_talent/skill_matrix/core"
+	skillRequestAdapters "go_talent/skill_request/adapters"
+	skillRequestCore "go_talent/skill_request/core"
 	"go_talent/user/adapters"
 	"go_talent/user/core"
 )
@@ -42,7 +44,8 @@ func main() {
 		log.Fatal("Failed to connect to the database: ", err)
 	}
 
-	if err := db.AutoMigrate(&core.User{}); err != nil {
+	// requset_skill: เพิ่มคอลัมน์ status / from_proficiency_id / to_proficiency_id / reviewed_by / reviewed_at ถ้ายังไม่มี
+	if err := db.AutoMigrate(&core.User{}, &skillRequestCore.SkillRequest{}); err != nil {
 		log.Fatal("Failed to migrate database: ", err)
 	}
 
@@ -90,6 +93,11 @@ func main() {
 	skillService := skillCore.NewSkillService(skillRepo)
 	skillHandler := skillAdapters.NewHttpSkillHandler(skillService)
 	skillHandler.RegisterRoutes(app, requireAuth)
+
+	skillRequestRepo := skillRequestAdapters.NewGormSkillRequestRepository(db)
+	skillRequestService := skillRequestCore.NewSkillRequestService(skillRequestRepo)
+	skillRequestHandler := skillRequestAdapters.NewHttpSkillRequestHandler(skillRequestService)
+	skillRequestHandler.RegisterRoutes(app, requireAuth)
 
 	port := os.Getenv("APP_PORT")
 	log.Fatal(app.Listen(":" + port))

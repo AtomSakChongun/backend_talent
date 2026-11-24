@@ -7,4 +7,6 @@ func (h *HttpSkillHandler) RegisterRoutes(router fiber.Router, requireAuth fiber
 
 	skills.Post("/", h.CreateSkillMatrix)
 	skills.Get("/user/:userId", h.GetSkillsByUserId)
+	skills.Put("/:id", h.UpdateSkill)   
+	skills.Delete("/:id", h.DeleteSkill)
 }

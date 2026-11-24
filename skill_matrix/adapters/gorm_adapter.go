@@ -1,6 +1,9 @@
 package adapters
 
 import (
+	"errors"
+	"time"
+
 	"go_talent/skill_matrix/core"
 
 	"gorm.io/gorm"
@@ -23,15 +26,19 @@ func (r *GormSkillRepository) Save(skill core.Skill) error {
 	return nil
 }
 
-func (r *GormSkillRepository) GetSkillsByUserId(userId uint) ([]core.SkillResponse, error) {
-	skills := []core.SkillResponse{}
-	err := r.db.Table(`"skill matrix" AS sm`).
+func (r *GormSkillRepository) responseQuery() *gorm.DB {
+	return r.db.Table(`"skill matrix" AS sm`).
 		Select(`sm.id, sm.name, sm.user_id,
 			skill_category.name AS category_name,
 			master_proficiency.name AS proficiency_name,
 			sm.is_verified, sm.created_at, sm.updated_at`).
 		Joins("LEFT JOIN skill_category ON skill_category.id = sm.category_id").
-		Joins("LEFT JOIN master_proficiency ON master_proficiency.id = sm.proficiency_id").
+		Joins("LEFT JOIN master_proficiency ON master_proficiency.id = sm.proficiency_id")
+}
+
+func (r *GormSkillRepository) GetSkillsByUserId(userId uint) ([]core.SkillResponse, error) {
+	skills := []core.SkillResponse{}
+	err := r.responseQuery().
 		Where("sm.user_id = ?", userId).
 		Order("sm.id").
 		Scan(&skills).Error
@@ -39,4 +46,74 @@ func (r *GormSkillRepository) GetSkillsByUserId(userId uint) ([]core.SkillRespon
 		return nil, err
 	}
 	return skills, nil
+}
+
+func (r *GormSkillRepository) FindByID(id uint) (*core.Skill, error) {
+	var skill core.Skill
+	if err := r.db.Take(&skill, id).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, core.ErrSkillNotFound
+		}
+		return nil, err
+	}
+	return &skill, nil
+}
+
+func (r *GormSkillRepository) FindResponseByID(id uint) (*core.SkillResponse, error) {
+	var resp core.SkillResponse
+	res := r.responseQuery().Where("sm.id = ?", id).Limit(1).Scan(&resp)
+	if res.Error != nil {
+		return nil, res.Error
+	}
+	if res.RowsAffected == 0 {
+		return nil, core.ErrSkillNotFound
+	}
+	return &resp, nil
+}
+
+func (r *GormSkillRepository) TeamLeaderOf(userID uint) (*uint, error) {
+	var row struct{ TeamLeaderID *uint }
+	err := r.db.Table("users").Select("team_leader_id").Where("id = ?", userID).Limit(1).Scan(&row).Error
+	return row.TeamLeaderID, err
+}
+
+func (r *GormSkillRepository) ProficiencyExists(id uint) (bool, error) {
+	var n int64
+	err := r.db.Table("master_proficiency").Where("id = ?", id).Count(&n).Error
+	return n > 0, err
+}
+
+func (r *GormSkillRepository) Update(id uint, input core.UpdateSkillInput) error {
+	updates := map[string]any{"updated_at": time.Now()}
+	if input.ProficiencyID != nil {
+		updates["proficiency_id"] = *input.ProficiencyID
+	}
+	if input.IsVerified != nil {
+		updates["is_verified"] = *input.IsVerified
+	}
+	res := r.db.Model(&core.Skill{}).Where("id = ?", id).Updates(updates)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return core.ErrSkillNotFound
+	}
+	return nil
+}
+
+func (r *GormSkillRepository) Delete(id uint) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		// คำขอเลื่อนระดับของ skill นี้ไม่มีความหมายแล้ว ลบทิ้งไปด้วย
+		if err := tx.Exec("DELETE FROM requset_skill WHERE skill_id = ?", id).Error; err != nil {
+			return err
+		}
+		res := tx.Delete(&core.Skill{}, id)
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return core.ErrSkillNotFound
+		}
+		return nil
+	})
 }
