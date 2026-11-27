@@ -16,6 +16,8 @@ import (
 	"go_talent/auth"
 	dropdownAdapters "go_talent/dropdown/adapters"
 	dropdownCore "go_talent/dropdown/core"
+	projectAdapters "go_talent/project/adapters"
+	projectCore "go_talent/project/core"
 	skillAdapters "go_talent/skill_matrix/adapters"
 	skillCore "go_talent/skill_matrix/core"
 	skillRequestAdapters "go_talent/skill_request/adapters"
@@ -47,6 +49,10 @@ func main() {
 	// requset_skill: เพิ่มคอลัมน์ status / from_proficiency_id / to_proficiency_id / reviewed_by / reviewed_at ถ้ายังไม่มี
 	if err := db.AutoMigrate(&core.User{}, &skillRequestCore.SkillRequest{}); err != nil {
 		log.Fatal("Failed to migrate database: ", err)
+	}
+
+	if err := projectAdapters.Migrate(db); err != nil {
+		log.Fatal("Failed to migrate projects: ", err)
 	}
 
 	jwtSecret := os.Getenv("JWT_SECRET")
@@ -98,6 +104,11 @@ func main() {
 	skillRequestService := skillRequestCore.NewSkillRequestService(skillRequestRepo)
 	skillRequestHandler := skillRequestAdapters.NewHttpSkillRequestHandler(skillRequestService)
 	skillRequestHandler.RegisterRoutes(app, requireAuth)
+
+	projectRepo := projectAdapters.NewGormProjectRepository(db)
+	projectService := projectCore.NewProjectService(projectRepo)
+	projectHandler := projectAdapters.NewHttpProjectHandler(projectService)
+	projectHandler.RegisterRoutes(app, requireAuth)
 
 	port := os.Getenv("APP_PORT")
 	log.Fatal(app.Listen(":" + port))
