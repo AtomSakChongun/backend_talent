@@ -28,6 +28,7 @@ func (s *userServiceImpl) CreateUser(user User) error {
 	user.Email = NormalizeEmail(user.Email)
 	user.FirstName = strings.TrimSpace(user.FirstName)
 	user.LastName = strings.TrimSpace(user.LastName)
+	normalizeEmployment(&user)
 	if err := ValidateCreateUser(user); err != nil {
 		return err
 	}
@@ -42,6 +43,7 @@ func (s *userServiceImpl) UpdateUser(id uint, user User) error {
 	user.Email = NormalizeEmail(user.Email)
 	user.FirstName = strings.TrimSpace(user.FirstName)
 	user.LastName = strings.TrimSpace(user.LastName)
+	normalizeEmployment(&user)
 	if err := ValidateUpdateUser(id, user); err != nil {
 		return err
 	}

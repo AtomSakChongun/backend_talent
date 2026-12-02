@@ -7,4 +7,5 @@ type DropdownRepository interface {
 	GetJobPositions() ([]Dropdown, error)
 	GetSkillCategories() ([]Dropdown, error)
 	GetPoficiencies() ([]Dropdown, error)
+	GetEmploymentTypes() ([]Dropdown, error)
 }

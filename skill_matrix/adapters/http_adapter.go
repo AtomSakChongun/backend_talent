@@ -71,6 +71,18 @@ func (h *HttpSkillHandler) GetSkillsByUserId(c fiber.Ctx) error {
 	return c.JSON(skills)
 }
 
+func (h *HttpSkillHandler) GetInDemandSkills(c fiber.Ctx) error {
+	userId, err := strconv.ParseUint(c.Params("userId"), 10, 64)
+	if err != nil || userId == 0 {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid user ID"})
+	}
+	skills, err := h.service.GetInDemandSkills(uint(userId))
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to get in-demand skills"})
+	}
+	return c.JSON(skills)
+}
+
 func actorFrom(c fiber.Ctx) core.Actor {
 	return core.Actor{UserID: auth.CurrentUserID(c), RoleID: auth.CurrentRoleID(c)}
 }

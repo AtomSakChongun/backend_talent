@@ -48,6 +48,32 @@ func (r *GormSkillRepository) GetSkillsByUserId(userId uint) ([]core.SkillRespon
 	return skills, nil
 }
 
+// GetInDemandSkills — ชื่อ skill เทียบแบบไม่สนตัวพิมพ์ เรียงจาก skill ที่มีคนถือน้อยสุดก่อน
+func (r *GormSkillRepository) GetInDemandSkills(userId uint) ([]core.InDemandSkill, error) {
+	skills := []core.InDemandSkill{}
+	err := r.db.Raw(`
+		WITH demand AS (
+			SELECT lower(ps.name) AS key, MIN(ps.name) AS name, COUNT(DISTINCT p.id) AS project_count
+			FROM project_skills ps
+			JOIN projects p ON p.id = ps.project_id AND p.deleted_at IS NULL AND p.status = 'matching'
+			GROUP BY lower(ps.name)
+		), holders AS (
+			SELECT lower(name) AS key, COUNT(DISTINCT user_id) AS holder_count, BOOL_OR(user_id = ?) AS mine
+			FROM "skill matrix"
+			GROUP BY lower(name)
+		)
+		SELECT d.name, d.project_count, COALESCE(h.holder_count, 0) AS holder_count
+		FROM demand d
+		LEFT JOIN holders h ON h.key = d.key
+		WHERE NOT COALESCE(h.mine, false)
+		ORDER BY holder_count, d.project_count DESC, d.name`, userId).
+		Scan(&skills).Error
+	if err != nil {
+		return nil, err
+	}
+	return skills, nil
+}
+
 func (r *GormSkillRepository) FindByID(id uint) (*core.Skill, error) {
 	var skill core.Skill
 	if err := r.db.Take(&skill, id).Error; err != nil {

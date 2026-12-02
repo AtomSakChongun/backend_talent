@@ -61,3 +61,7 @@ func (r *GormDropdownRepository) simpleList(table string, activeOnly bool) ([]co
 func (r *GormDropdownRepository) GetSkillCategories() ([]core.Dropdown, error) {
 	return r.simpleList("skill_category", true)
 }
+
+func (r *GormDropdownRepository) GetEmploymentTypes() ([]core.Dropdown, error) {
+	return r.simpleList("master_employment", false)
+}

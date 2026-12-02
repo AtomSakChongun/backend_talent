@@ -32,6 +32,9 @@ func (r *GormUserRepository) Save(user core.User) error {
 		return err
 	}
 	user.Password = hashedPassword
+	if err := r.checkEmployment(0, user); err != nil {
+		return err
+	}
 	if err := r.db.Create(&user).Error; err != nil {
 		return err
 	}
@@ -51,6 +54,15 @@ func (r *GormUserRepository) Update(id uint, user core.User) error {
 		"job_position_id": user.JobPositionID,
 		"experience":      user.Experience,
 	}
+	if err := r.checkEmployment(id, user); err != nil {
+		return err
+	}
+	if user.EmployeeCode != nil {
+		updates["employee_code"] = *user.EmployeeCode
+	}
+	if user.EmploymentTypeID != nil {
+		updates["employment_type_id"] = *user.EmploymentTypeID
+	}
 	if user.Password != "" {
 		hashed, err := hashPassword(user.Password)
 		if err != nil {
@@ -65,6 +77,29 @@ func (r *GormUserRepository) Update(id uint, user core.User) error {
 	}
 	if res.RowsAffected == 0 {
 		return core.ErrUserNotFound
+	}
+	return nil
+}
+
+// checkEmployment rejects an employee code another user already has (the unique index still guards races, as a 500)
+// and an employment_type_id missing from master_employment
+func (r *GormUserRepository) checkEmployment(selfID uint, user core.User) error {
+	var count int64
+	if user.EmployeeCode != nil {
+		if err := r.db.Model(&core.User{}).Where("employee_code = ? AND id <> ?", *user.EmployeeCode, selfID).Count(&count).Error; err != nil {
+			return err
+		}
+		if count > 0 {
+			return core.ErrDuplicateEmployeeCode
+		}
+	}
+	if user.EmploymentTypeID != nil {
+		if err := r.db.Model(&core.MasterEmployment{}).Where("id = ?", *user.EmploymentTypeID).Count(&count).Error; err != nil {
+			return err
+		}
+		if count == 0 {
+			return core.ErrInvalidEmploymentType
+		}
 	}
 	return nil
 }
@@ -88,6 +123,8 @@ type userWithLeaderRow struct {
 	JobPosition     string
 	Description     string
 	Experience      int
+	EmployeeCode    *string
+	EmploymentType  *string
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	LeaderID        *uint
@@ -103,12 +140,14 @@ func (r *GormUserRepository) FindById(id uint) (*core.UserResponse, error) {
 		Select(`users.id, users.email, users.first_name, users.last_name, master_role.name AS role_name,
 			master_level.name AS level_name, job_position.name AS job_position,
 			users.description, users.created_at, users.updated_at,users.experience,
+			users.employee_code, master_employment.name AS employment_type,
 			leader.id AS leader_id, leader.email AS leader_email,
 			leader.first_name AS leader_first_name, leader.last_name AS leader_last_name,
 			leader_role.name AS leader_role_name, leader_level.name AS leader_level_name`).
 		Joins("LEFT JOIN master_role ON master_role.id = users.role_id").
 		Joins("LEFT JOIN master_level ON master_level.id = users.level_id").
 		Joins("LEFT JOIN job_position ON job_position.id = users.job_position_id").
+		Joins("LEFT JOIN master_employment ON master_employment.id = users.employment_type_id").
 		Joins("LEFT JOIN users AS leader ON leader.id = users.team_leader_id").
 		Joins("LEFT JOIN master_role AS leader_role ON leader_role.id = leader.role_id").
 		Joins("LEFT JOIN master_level AS leader_level ON leader_level.id = leader.level_id").
@@ -119,17 +158,19 @@ func (r *GormUserRepository) FindById(id uint) (*core.UserResponse, error) {
 	}
 
 	user := &core.UserResponse{
-		ID:          row.ID,
-		Email:       row.Email,
-		FirstName:   row.FirstName,
-		LastName:    row.LastName,
-		RoleName:    row.RoleName,
-		LevelName:   row.LevelName,
-		JobPosition: row.JobPosition,
-		Description: row.Description,
-		Experience:  row.Experience,
-		CreatedAt:   row.CreatedAt,
-		UpdatedAt:   row.UpdatedAt,
+		ID:             row.ID,
+		Email:          row.Email,
+		FirstName:      row.FirstName,
+		LastName:       row.LastName,
+		RoleName:       row.RoleName,
+		LevelName:      row.LevelName,
+		JobPosition:    row.JobPosition,
+		Description:    row.Description,
+		Experience:     row.Experience,
+		EmployeeCode:   deref(row.EmployeeCode),
+		EmploymentType: deref(row.EmploymentType),
+		CreatedAt:      row.CreatedAt,
+		UpdatedAt:      row.UpdatedAt,
 	}
 	if row.LeaderID != nil {
 		user.TeamLeader = &core.TeamLeader{
@@ -163,12 +204,14 @@ func (r *GormUserRepository) GetAllUsers() ([]core.UserResponse, error) {
 		Select(`users.id, users.email, users.first_name, users.last_name, master_role.name AS role_name,
 			master_level.name AS level_name, job_position.name AS job_position,
 			users.description, users.created_at, users.updated_at,users.experience,
+			users.employee_code, master_employment.name AS employment_type,
 			leader.id AS leader_id, leader.email AS leader_email,
 			leader.first_name AS leader_first_name, leader.last_name AS leader_last_name,
 			leader_role.name AS leader_role_name, leader_level.name AS leader_level_name`).
 		Joins("LEFT JOIN master_role ON master_role.id = users.role_id").
 		Joins("LEFT JOIN master_level ON master_level.id = users.level_id").
 		Joins("LEFT JOIN job_position ON job_position.id = users.job_position_id").
+		Joins("LEFT JOIN master_employment ON master_employment.id = users.employment_type_id").
 		Joins("LEFT JOIN users AS leader ON leader.id = users.team_leader_id").
 		Joins("LEFT JOIN master_role AS leader_role ON leader_role.id = leader.role_id").
 		Joins("LEFT JOIN master_level AS leader_level ON leader_level.id = leader.level_id").
@@ -181,17 +224,19 @@ func (r *GormUserRepository) GetAllUsers() ([]core.UserResponse, error) {
 	users := make([]core.UserResponse, len(rows))
 	for i, row := range rows {
 		users[i] = core.UserResponse{
-			ID:          row.ID,
-			Email:       row.Email,
-			FirstName:   row.FirstName,
-			LastName:    row.LastName,
-			RoleName:    row.RoleName,
-			LevelName:   row.LevelName,
-			JobPosition: row.JobPosition,
-			Description: row.Description,
-			Experience:  row.Experience,
-			CreatedAt:   row.CreatedAt,
-			UpdatedAt:   row.UpdatedAt,
+			ID:             row.ID,
+			Email:          row.Email,
+			FirstName:      row.FirstName,
+			LastName:       row.LastName,
+			RoleName:       row.RoleName,
+			LevelName:      row.LevelName,
+			JobPosition:    row.JobPosition,
+			Description:    row.Description,
+			Experience:     row.Experience,
+			EmployeeCode:   deref(row.EmployeeCode),
+			EmploymentType: deref(row.EmploymentType),
+			CreatedAt:      row.CreatedAt,
+			UpdatedAt:      row.UpdatedAt,
 		}
 		if row.LeaderID != nil {
 			users[i].TeamLeader = &core.TeamLeader{

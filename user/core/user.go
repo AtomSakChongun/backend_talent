@@ -7,34 +7,39 @@ import (
 )
 
 type User struct {
-	ID            uint      `json:"id" gorm:"primaryKey"`
-	Email         string    `json:"email" gorm:"unique"`
-	Password      string    `json:"password"`
-	FirstName     string    `json:"first_name"`
-	LastName      string    `json:"last_name"`
-	RoleID        uint      `json:"role_id" gorm:"not null"`
-	Description   string    `json:"description"`
-	TeamLeaderID  *uint     `json:"team_leader_id"`
-	LevelID       *uint     `json:"level_id"`
-	JobPositionID *uint     `json:"job_position_id"`
-	Experience    *int      `json:"experience"`
-	CreatedAt     time.Time `json:"created_at"`
-	UpdatedAt     time.Time `json:"updated_at"`
+	ID            uint   `json:"id" gorm:"primaryKey"`
+	Email         string `json:"email" gorm:"unique"`
+	Password      string `json:"password"`
+	FirstName     string `json:"first_name"`
+	LastName      string `json:"last_name"`
+	RoleID        uint   `json:"role_id" gorm:"not null"`
+	Description   string `json:"description"`
+	TeamLeaderID  *uint  `json:"team_leader_id"`
+	LevelID       *uint  `json:"level_id"`
+	JobPositionID *uint  `json:"job_position_id"`
+	Experience    *int   `json:"experience"`
+	// pointer: users created before this field have NULL, and Postgres allows many NULLs in a unique index
+	EmployeeCode     *string   `json:"employee_code" gorm:"uniqueIndex"`
+	EmploymentTypeID *uint     `json:"employment_type_id"`
+	CreatedAt        time.Time `json:"created_at"`
+	UpdatedAt        time.Time `json:"updated_at"`
 }
 
 type UserResponse struct {
-	ID          uint        `json:"id"`
-	Email       string      `json:"email"`
-	FirstName   string      `json:"first_name"`
-	LastName    string      `json:"last_name"`
-	RoleName    string      `json:"role"`
-	Description string      `json:"description"`
-	LevelName   string      `json:"level"`
-	JobPosition string      `json:"job_position"`
-	TeamLeader  *TeamLeader `json:"team_leader,omitempty"`
-	Experience  int         `json:"experience"`
-	CreatedAt   time.Time   `json:"created_at"`
-	UpdatedAt   time.Time   `json:"updated_at"`
+	ID             uint        `json:"id"`
+	Email          string      `json:"email"`
+	FirstName      string      `json:"first_name"`
+	LastName       string      `json:"last_name"`
+	RoleName       string      `json:"role"`
+	Description    string      `json:"description"`
+	LevelName      string      `json:"level"`
+	JobPosition    string      `json:"job_position"`
+	TeamLeader     *TeamLeader `json:"team_leader,omitempty"`
+	Experience     int         `json:"experience"`
+	EmployeeCode   string      `json:"employee_code"`
+	EmploymentType string      `json:"employment_type"`
+	CreatedAt      time.Time   `json:"created_at"`
+	UpdatedAt      time.Time   `json:"updated_at"`
 }
 
 type TeamLeader struct {
@@ -60,6 +65,18 @@ func (e *ValidationError) Error() string {
 }
 
 var ErrUserNotFound = errors.New("user not found")
+
+// MasterEmployment คือประเภทการจ้าง (Full-time / Part-time / Contract / Intern)
+type MasterEmployment struct {
+	ID   uint   `json:"id" gorm:"primaryKey"`
+	Name string `json:"name" gorm:"unique;not null"`
+}
+
+func (MasterEmployment) TableName() string { return "master_employment" }
+
+var ErrInvalidEmploymentType = &ValidationError{Fields: map[string]string{"employment_type_id": "employment_type_id does not exist"}}
+
+var ErrDuplicateEmployeeCode = &ValidationError{Fields: map[string]string{"employee_code": "employee_code already exists"}}
 
 // ValidateCreateUser ตรวจว่าทุก field ถูกกรอก ยกเว้น description
 func ValidateCreateUser(user User) error {
@@ -108,10 +125,32 @@ func validateUser(user User, requirePassword bool, selfID uint) error {
 		fields["experience"] = "experience must be 0 or greater"
 	}
 
+	// update: blank = keep current value (self-edit of a user who has none yet must still save)
+	if requirePassword && user.EmployeeCode == nil {
+		fields["employee_code"] = "employee_code is required"
+	}
+	if requirePassword && (user.EmploymentTypeID == nil || *user.EmploymentTypeID == 0) {
+		fields["employment_type_id"] = "employment_type_id is required"
+	}
+
 	if len(fields) > 0 {
 		return &ValidationError{Fields: fields}
 	}
 	return nil
+}
+
+// normalizeEmployment trims the employee code (blank becomes nil) and treats employment_type_id 0 as not sent
+func normalizeEmployment(user *User) {
+	if user.EmployeeCode != nil {
+		code := strings.TrimSpace(*user.EmployeeCode)
+		user.EmployeeCode = &code
+		if code == "" {
+			user.EmployeeCode = nil
+		}
+	}
+	if user.EmploymentTypeID != nil && *user.EmploymentTypeID == 0 {
+		user.EmploymentTypeID = nil
+	}
 }
 
 func NormalizeEmail(email string) string {

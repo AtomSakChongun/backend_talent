@@ -5,6 +5,7 @@ import "strings"
 type SkillService interface {
 	CreateSkillMatrix(skill Skill) error
 	GetSkillsByUserId(userId uint) ([]SkillResponse, error)
+	GetInDemandSkills(userId uint) ([]InDemandSkill, error)
 	UpdateSkill(actor Actor, id uint, input UpdateSkillInput) (*SkillResponse, error)
 	DeleteSkill(actor Actor, id uint) error
 }
@@ -34,6 +35,10 @@ func (s *skillServiceImpl) GetSkillsByUserId(userId uint) ([]SkillResponse, erro
 	} else {
 		return skills, nil
 	}
+}
+
+func (s *skillServiceImpl) GetInDemandSkills(userId uint) ([]InDemandSkill, error) {
+	return s.repo.GetInDemandSkills(userId)
 }
 
 // isReviewer = คนที่ดูแล skill ของ owner ได้: Manager หรือ Team Lead ของ owner (ไม่ใช่ตัว owner เอง)

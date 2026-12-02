@@ -47,8 +47,12 @@ func main() {
 	}
 
 	// requset_skill: เพิ่มคอลัมน์ status / from_proficiency_id / to_proficiency_id / reviewed_by / reviewed_at ถ้ายังไม่มี
-	if err := db.AutoMigrate(&core.User{}, &skillRequestCore.SkillRequest{}); err != nil {
+	if err := db.AutoMigrate(&skillRequestCore.SkillRequest{}); err != nil {
 		log.Fatal("Failed to migrate database: ", err)
+	}
+
+	if err := adapters.Migrate(db); err != nil {
+		log.Fatal("Failed to migrate users: ", err)
 	}
 
 	if err := projectAdapters.Migrate(db); err != nil {

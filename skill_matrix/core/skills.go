@@ -27,6 +27,13 @@ type SkillResponse struct {
 	UpdatedAt       time.Time `json:"updated_at"`
 }
 
+// InDemandSkill = skill ที่โปรเจกต์ที่เปิดรับคน (matching) ต้องการ แต่ user คนนี้ยังไม่มี
+type InDemandSkill struct {
+	Name         string `json:"name"`
+	ProjectCount int    `json:"project_count"` // จำนวนโปรเจกต์ที่เปิดอยู่ที่ต้องการ skill นี้
+	HolderCount  int    `json:"holder_count"`  // จำนวนพนักงานที่มี skill นี้แล้ว (น้อย = ขาดแคลน)
+}
+
 // TableName บอก GORM ว่า struct นี้ใช้ตารางไหน (ถ้าไม่ระบุ GORM จะหาตาราง "skills")
 func (Skill) TableName() string {
 	return "skill matrix"
