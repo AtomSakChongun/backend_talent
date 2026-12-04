@@ -6,4 +6,6 @@ type UserRepository interface {
 	FindById(id uint) (*UserResponse, error)
 	FindByEmail(email string) (*User, error)
 	GetAllUsers() ([]UserResponse, error)
+	ResumeSkills(userID uint) ([]ResumeSkill, error)
+	ResumeProjects(userID uint) ([]ResumeProject, error)
 }

@@ -42,6 +42,31 @@ type UserResponse struct {
 	UpdatedAt      time.Time   `json:"updated_at"`
 }
 
+// Resume = ข้อมูลสำหรับสร้างเรซูเม่ (frontend เป็นคน render / export PDF)
+type Resume struct {
+	Profile  UserResponse    `json:"profile"`
+	Skills   []ResumeSkill   `json:"skills"`
+	Projects []ResumeProject `json:"projects"`
+}
+
+type ResumeSkill struct {
+	Name        string  `json:"name"`
+	Category    string  `json:"category"`
+	Proficiency *string `json:"proficiency"`
+	IsVerified  bool    `json:"is_verified"`
+}
+
+// ResumeProject = โปรเจกต์ที่ตอบรับหรือทำเสร็จแล้ว; EndedAt nil = ยังทำอยู่
+type ResumeProject struct {
+	Name        string     `json:"name"`
+	Client      string     `json:"client"`
+	Description string     `json:"description"`
+	JobPosition string     `json:"job_position"`
+	Status      string     `json:"status"`
+	StartedAt   *time.Time `json:"started_at"`
+	EndedAt     *time.Time `json:"ended_at"`
+}
+
 type TeamLeader struct {
 	Email     string `json:"email"`
 	FirstName string `json:"first_name"`

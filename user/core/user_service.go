@@ -8,6 +8,7 @@ type UserService interface {
 	GetUserById(id uint) (*UserResponse, error)
 	Login(req LoginRequest) (*LoginResponse, error)
 	GetAllUsers() ([]UserResponse, error)
+	GetResume(id uint) (*Resume, error)
 }
 
 type userServiceImpl struct {
@@ -91,4 +92,20 @@ func (s *userServiceImpl) GetAllUsers() ([]UserResponse, error) {
 		return nil, err
 	}
 	return skills, nil
+}
+
+func (s *userServiceImpl) GetResume(id uint) (*Resume, error) {
+	profile, err := s.repo.FindById(id)
+	if err != nil {
+		return nil, err
+	}
+	skills, err := s.repo.ResumeSkills(id)
+	if err != nil {
+		return nil, err
+	}
+	projects, err := s.repo.ResumeProjects(id)
+	if err != nil {
+		return nil, err
+	}
+	return &Resume{Profile: *profile, Skills: skills, Projects: projects}, nil
 }

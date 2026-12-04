@@ -16,5 +16,6 @@ func (h *HttpUserHandler) RegisterRoutes(router fiber.Router, requireAuth fiber.
 	users.Post("/", requireAuth, auth.RequireRoles(auth.RoleTeamLeader, auth.RoleManager), h.CreateUser)
 	users.Get("/", requireAuth, h.GetAllUsers)
 	users.Get("/:id", requireAuth, h.GetUserById)
+	users.Get("/:id/resume", requireAuth, h.GetResume)
 	users.Put("/:id", requireAuth, h.UpdateUser)
 }

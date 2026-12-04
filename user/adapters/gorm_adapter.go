@@ -250,3 +250,30 @@ func (r *GormUserRepository) GetAllUsers() ([]core.UserResponse, error) {
 
 	return users, nil
 }
+
+// ResumeSkills — skill ที่ยืนยันแล้วก่อน แล้วเรียงระดับจากสูงไปต่ำ (master_proficiency id สูง = ชำนาญกว่า)
+func (r *GormUserRepository) ResumeSkills(userID uint) ([]core.ResumeSkill, error) {
+	skills := []core.ResumeSkill{}
+	err := r.db.Table(`"skill matrix" AS sm`).
+		Select("sm.name, skill_category.name AS category, master_proficiency.name AS proficiency, sm.is_verified").
+		Joins("LEFT JOIN skill_category ON skill_category.id = sm.category_id").
+		Joins("LEFT JOIN master_proficiency ON master_proficiency.id = sm.proficiency_id").
+		Where("sm.user_id = ?", userID).
+		Order("sm.is_verified DESC, sm.proficiency_id DESC NULLS LAST, sm.name").
+		Scan(&skills).Error
+	return skills, err
+}
+
+// ResumeProjects — เฉพาะคำเชิญที่ตอบรับ (กำลังทำ) หรือทำเสร็จแล้ว ล่าสุดก่อน
+func (r *GormUserRepository) ResumeProjects(userID uint) ([]core.ResumeProject, error) {
+	projects := []core.ResumeProject{}
+	err := r.db.Table("assignments AS a").
+		Select(`p.name, p.client, p.description, job_position.name AS job_position, a.status,
+			a.responded_at AS started_at, COALESCE(a.completed_at, p.ended_at) AS ended_at`).
+		Joins("JOIN projects AS p ON p.id = a.project_id AND p.deleted_at IS NULL").
+		Joins("LEFT JOIN job_position ON job_position.id = p.job_position_id").
+		Where("a.user_id = ? AND a.status IN ?", userID, []string{"accepted", "completed"}).
+		Order("a.responded_at DESC NULLS LAST, a.id DESC").
+		Scan(&projects).Error
+	return projects, err
+}

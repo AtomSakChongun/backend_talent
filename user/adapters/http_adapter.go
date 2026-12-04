@@ -6,6 +6,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"go_talent/user/core"
+	"gorm.io/gorm"
 )
 
 type HttpUserHandler struct {
@@ -103,6 +104,21 @@ func (h *HttpUserHandler) GetUserById(c fiber.Ctx) error {
 	}
 
 	return c.JSON(user)
+}
+
+func (h *HttpUserHandler) GetResume(c fiber.Ctx) error {
+	id, err := strconv.ParseUint(c.Params("id"), 10, 64)
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid user ID"})
+	}
+	resume, err := h.service.GetResume(uint(id))
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "User not found"})
+	}
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to get resume"})
+	}
+	return c.JSON(resume)
 }
 
 func (h *HttpUserHandler) Login(c fiber.Ctx) error {
