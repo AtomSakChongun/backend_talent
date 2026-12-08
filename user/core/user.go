@@ -113,6 +113,9 @@ func ValidateUpdateUser(id uint, user User) error {
 	return validateUser(user, false, id)
 }
 
+// roleEmployee mirrors auth.RoleEmployee (core must not import auth)
+const roleEmployee uint = 1
+
 func validateUser(user User, requirePassword bool, selfID uint) error {
 	fields := map[string]string{}
 
@@ -133,9 +136,10 @@ func validateUser(user User, requirePassword bool, selfID uint) error {
 	if user.RoleID == 0 {
 		fields["role_id"] = "role_id is required"
 	}
-	if user.TeamLeaderID == nil || *user.TeamLeaderID == 0 {
+	// only employees report to a team lead; leads and managers send null
+	if user.RoleID == roleEmployee && (user.TeamLeaderID == nil || *user.TeamLeaderID == 0) {
 		fields["team_leader_id"] = "team_leader_id is required"
-	} else if selfID != 0 && *user.TeamLeaderID == selfID {
+	} else if user.TeamLeaderID != nil && selfID != 0 && *user.TeamLeaderID == selfID {
 		fields["team_leader_id"] = "user cannot be their own team leader"
 	}
 	if user.LevelID == nil || *user.LevelID == 0 {

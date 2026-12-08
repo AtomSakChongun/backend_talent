@@ -35,3 +35,16 @@ func TestEmploymentValidation(t *testing.T) {
 		t.Fatalf("valid user rejected: %v", err)
 	}
 }
+
+func TestTeamLeaderOnlyRequiredForEmployees(t *testing.T) {
+	one, exp := uint(1), 0
+	u := User{Email: "a@" + AllowedEmailDomain, FirstName: "A", LastName: "B",
+		RoleID: 3, LevelID: &one, JobPositionID: &one, Experience: &exp}
+	if err := ValidateUpdateUser(2, u); err != nil {
+		t.Fatalf("manager without team lead rejected: %v", err)
+	}
+	u.RoleID = roleEmployee
+	if v, ok := ValidateUpdateUser(2, u).(*ValidationError); !ok || v.Fields["team_leader_id"] == "" {
+		t.Fatal("employee without team lead must be rejected")
+	}
+}

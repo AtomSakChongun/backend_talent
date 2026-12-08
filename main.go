@@ -14,6 +14,8 @@ import (
 	"gorm.io/gorm"
 
 	"go_talent/auth"
+	documentAdapters "go_talent/document/adapters"
+	documentCore "go_talent/document/core"
 	dropdownAdapters "go_talent/dropdown/adapters"
 	dropdownCore "go_talent/dropdown/core"
 	projectAdapters "go_talent/project/adapters"
@@ -57,6 +59,10 @@ func main() {
 
 	if err := projectAdapters.Migrate(db); err != nil {
 		log.Fatal("Failed to migrate projects: ", err)
+	}
+
+	if err := documentAdapters.Migrate(db); err != nil {
+		log.Fatal("Failed to migrate documents: ", err)
 	}
 
 	jwtSecret := os.Getenv("JWT_SECRET")
@@ -113,6 +119,27 @@ func main() {
 	projectService := projectCore.NewProjectService(projectRepo)
 	projectHandler := projectAdapters.NewHttpProjectHandler(projectService)
 	projectHandler.RegisterRoutes(app, requireAuth)
+
+	supabaseURL, supabaseKey := os.Getenv("SUPABASE_URL"), os.Getenv("SUPABASE_SERVICE_ROLE_KEY")
+	if supabaseURL == "" || supabaseKey == "" {
+		log.Fatal("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required")
+	}
+	storage := documentAdapters.NewSupabaseStorage(supabaseURL, supabaseKey, "project-documents")
+	if err := storage.EnsureBucket(); err != nil {
+		log.Fatal("Failed to set up storage bucket: ", err)
+	}
+	documentService := documentCore.NewDocumentService(documentAdapters.NewGormDocumentRepository(db), storage)
+	documentAdapters.NewHttpDocumentHandler(documentService).RegisterRoutes(app, requireAuth)
+	// ลบไฟล์ที่ขออัปโหลดแล้วไม่เคย complete (pending เกิน 24 ชม.)
+	go func() {
+		for now := range time.Tick(time.Hour) {
+			if n, err := documentService.CleanupPending(now); err != nil {
+				log.Println("document cleanup:", err)
+			} else if n > 0 {
+				log.Println("document cleanup: removed", n, "pending uploads")
+			}
+		}
+	}()
 
 	port := os.Getenv("APP_PORT")
 	log.Fatal(app.Listen(":" + port))
